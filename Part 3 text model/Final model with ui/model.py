@@ -1,6 +1,8 @@
 
 import streamlit as st
 import joblib
+from pathlib import Path
+
 from preprocessing import (
     clean_arabic_text,
     remove_stopwords,
@@ -58,7 +60,9 @@ st.markdown("""
 @st.cache_resource
 def load_model():
 
-    model_data = joblib.load("final_arabic_news_classifier.joblib")
+    BASE_DIR = Path(__file__).resolve().parent
+    MODEL_PATH = BASE_DIR / "final_arabic_news_classifier.joblib"
+    model_data = joblib.load(MODEL_PATH)
 
     model = model_data["model"]
     vectorizer = model_data["vectorizer"]
