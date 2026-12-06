@@ -6,7 +6,7 @@ import streamlit as st
 from PIL import Image
 from skimage.color import rgb2hsv, rgb2gray
 from skimage.feature import hog, local_binary_pattern
-
+st.set_page_config(page_title="Flower Recognition", layout="wide", initial_sidebar_state="expanded")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 RESAMPLE_FILTER = getattr(Image, "Resampling", Image).LANCZOS
 REQUIRED_FILES = [
