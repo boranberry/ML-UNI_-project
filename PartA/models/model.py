@@ -131,7 +131,7 @@ with col3:
 st.subheader("Prediction Settings")
 
 model_name = st.selectbox(
-    "Choose Prediction Model",
+    "Prediction Model",
     list(models.keys())
 )
 
