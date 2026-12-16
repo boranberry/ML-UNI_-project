@@ -1,84 +1,123 @@
-README
- · MD
-Machine Learning Course Project
+# Machine Learning Projects
 
-A classical machine learning project with three parts, each on a different type of data, plus a Streamlit GUI to try the trained models:
+Three end-to-end projects covering regression, image classification and text classification.
 
-Part	Task	Data	Best model
-A	Regression: car price prediction	Tabular	KNN Regressor
-B	Multi-class image classification: flower type	Images	Logistic Regression
-C	Multi-class text classification: Arabic news category	Arabic text	Linear SVM
-Run the app
-bash
+| Project | Task | Best model | Test result |
+|---|---|---|---|
+| [Car Price Prediction](#1-car-price-prediction) | Regression | KNN Regressor | R² ≈ 0.63 |
+| [Flower Recognition](#2-flower-recognition) | 5-class image classification | Logistic Regression | 70.02% accuracy |
+| [Arabic News Classification](#3-arabic-news-classification) | 7-class text classification | Linear SVM + TF-IDF | 98.43% accuracy |
+
+## Repository structure
+
+```
+.
+├── CarPrice.ipynb
+├── PartB_Classical_ML_Flowers.ipynb
+├── Arabic_News_Classification(TextC).ipynb
+├── app.py
+├── requirements.txt
+├── project_Report_final.docx
+└── README.md
+```
+
+## GUI
+
+The project includes a [Streamlit](https://streamlit.io) app in `app.py` that uses the trained models.
+
+1. Run the notebooks first to generate the saved `.joblib` model files.
+2. Install the dependencies and start the app:
+
+```bash
+pip install -r requirements.txt
 streamlit run app.py
-Datasets
-Part	Dataset	Link
-A	Car Price Prediction Challenge	https://www.kaggle.com/datasets/deepcontractor/car-price-prediction-challenge
-B	Flowers Recognition	https://www.kaggle.com/datasets/alxmamaev/flowers-recognition
-C	SANAD (Arabic news articles)	https://huggingface.co/datasets/Mouwiya/SANAD
-Part A: Car Price Prediction (Regression)
+```
 
-Data. 19,237 raw rows and 18 columns. After removing duplicates and outliers, 14,381 cars remain. Split 60 / 20 / 20 (train / validation / test) with random_state=42.
+The app opens in your browser, by default at `http://localhost:8501`.
 
-Preprocessing.
+---
 
-Dropped the ID column and duplicate rows.
-Converted Levy and Mileage to numbers, and created a binary Turbo feature from the engine volume.
-Replaced production year with Age.
-Filtered unrealistic prices, mileage, age and engine volume.
-Grouped rare manufacturers as OTHER and one-hot encoded the categorical columns.
-Filled missing values with training-set medians and scaled numeric columns with StandardScaler (fitted on the training set only).
-Final feature dimension: 68.
+## 1. Car Price Prediction
 
-Models. Linear Regression (also with a log-transformed target), KNN Regressor (k and weights tuned on the validation set: k=7, weights=distance), and a Voting ensemble.
+Predicts used car prices from attributes such as manufacturer, category, mileage, engine volume and age.
 
-Test results.
+**Data:** `car_price_prediction.csv` (19,237 rows). Place it next to the notebook.
 
-Model	MAE	RMSE	R²
-Linear Regression	8,445.59	12,083.34	0.4329
-Linear Regression (log target)	7,965.39	12,519.66	0.3912
-KNN (k=7, distance)	5,666.97	9,772.14	0.6291
+**Pipeline**
+1. Drop the ID column and duplicate rows.
+2. Parse `Levy`, `Mileage`, `Engine volume` and `Doors`; add `Turbo` and `Age`.
+3. Filter outliers (14,381 rows remain).
+4. Group rare manufacturers and one-hot encode categorical features (68 features).
+5. 60/20/20 split, median imputation and standard scaling.
+6. Train Linear Regression (with and without a log target) and a KNN Regressor tuned on the validation set.
 
-KNN is clearly better, likely because price does not depend linearly on the features. The largest errors are on expensive cars, where there are few training examples.
+**Test results (60% training data)**
 
-Part B: Flower Image Classification
+| Model | MAE | RMSE | R² |
+|---|---|---|---|
+| Linear Regression | 8,446 | 12,083 | 0.433 |
+| Linear Regression (log target) | 7,965 | 12,520 | 0.391 |
+| Tuned KNN Regressor | **5,667** | **9,772** | **0.629** |
 
-Data. 4,317 images in 5 classes (daisy, dandelion, rose, sunflower, tulip). After removing duplicates and conflicting images, 4,311 remain. Stratified split 70 / 15 / 15 with random_state=42.
+**Bonus: Voting ensemble comparison (80/20 split)**
 
-Preprocessing. Center-crop to a square, resize to 128 × 128, normalize to [0, 1], and augment the training set only with a horizontal flip.
+| Model | MAE | RMSE | R² | Negative predictions |
+|---|---|---|---|---|
+| Linear Regression | 8,418 | 12,076 | 0.434 | 99 |
+| KNN | **5,560** | **9,718** | **0.633** | 0 |
+| Voting (LR + KNN) | 6,357 | 9,951 | 0.615 | 25 |
 
-Feature extraction. Four feature sets were compared (raw pixels + PCA, spatial color histogram, HOG, and a combination). The best was Spatial color + LBP + HOG with 2,252 features.
+KNN alone beat the voting ensemble. The log target removed negative predictions and lowered MAE, but RMSE and R² got worse.
 
-Models.
+---
 
-Logistic Regression (C=0.001)
-KNN (k=9, cosine distance)
-K-Means (unsupervised, K=50 clusters on 50 PCA components, clusters mapped to labels by majority vote)
-Bonus: Softmax Logistic Regression implemented from scratch with NumPy
+## 2. Flower Recognition
 
-Test results.
+Recognizes **daisy, dandelion, rose, sunflower and tulip** using hand-crafted image features.
 
-Model	Accuracy	Macro F1
-Logistic Regression	0.7002	0.6959
-KNN	0.6229	0.6108
-K-Means	0.4853	0.4773
+**Data:** [Flowers Recognition](https://www.kaggle.com/datasets/alxmamaev/flowers-recognition), downloaded by the notebook through `kagglehub`. 4,311 images remain after deduplication.
 
-The most common mistake for all models is daisy predicted as dandelion. K-Means has the weakest result because it never sees the labels.
+**Pipeline**
+1. Check for corrupted files and remove duplicates using SHA-256.
+2. Center-crop, resize to 128×128 and normalize.
+3. Stratified 70/15/15 split.
+4. Augment the training set with horizontal flips.
+5. Compare raw pixels + PCA, spatial color histograms, HOG, and combined color + LBP + HOG features.
+6. Tune each model on the validation set.
 
-Part C: Arabic News Text Classification
+**Test results**
 
-Data. SANAD, 45,500 articles in 7 balanced classes (Culture, Finance, Medical, Politics, Religion, Sports, Tech). After removing duplicates, 45,485 remain. Stratified split 70 / 15 / 15 with random_state=42.
+| Model | Accuracy | Macro F1 |
+|---|---|---|
+| Logistic Regression | **70.02%** | **0.696** |
+| KNN (k=9, cosine) | 62.29% | 0.611 |
+| K-Means (K=50, PCA=50) | 48.53% | 0.477 |
 
-Preprocessing. Arabic-specific cleaning: removing URLs, emails, HTML, diacritics, tatweel, digits, Latin letters and punctuation; normalizing alef and alef maqsura; removing stopwords; and optional Snowball stemming. Three variants were compared (with stopwords, without stemming, with stemming).
 
-Feature extraction. TF-IDF on word unigrams and bigrams (max_features=50,000, min_df=3, sublinear_tf=True).
+**Bonus:** Softmax Logistic Regression written from scratch in NumPy and compared with scikit-learn.
 
-Models. Logistic Regression and Linear SVM. The regularization strength C was chosen with 5-fold stratified cross-validation on the training portion (macro-F1), and the validation set was kept as an independent check.
+---
 
-Final model. Linear SVM with stemming, C=1, retrained on train + validation.
+## 3. Arabic News Classification
 
-Metric	Test value
-Accuracy	0.9843
-Macro F1	0.9843
+Classifies Arabic news articles into **Culture, Finance, Medical, Politics, Religion, Sports and Tech**.
 
-The most frequent confusion is between Culture and Religion, which share a lot of vocabulary. Sports is the easiest class.
+**Data:** [SANAD](https://huggingface.co/datasets/Mouwiya/SANAD), 45,500 articles, 6,500 per class. Place `train-00000-of-00001.parquet` next to the notebook.
+
+**Pipeline**
+1. Remove 15 duplicate rows before splitting.
+2. Clean the Arabic text: remove URLs, HTML and diacritics, normalize letters, and more.
+3. Stratified 70/15/15 split.
+4. TF-IDF with unigrams and bigrams (up to 50,000 terms).
+5. Tune `C` with 5-fold stratified cross-validation, scored by macro F1.
+6. Compare three preprocessing variants: with stemming, without stemming, and keeping stopwords.
+
+**Results**
+
+The best setup was Linear SVM (`C=1`) on stemmed text, with 98.36% validation accuracy. Retrained on train + validation (38,662 articles), it reached on the test set (6,823 articles):
+
+| Accuracy | Macro precision | Macro recall | Macro F1 |
+|---|---|---|---|
+| 98.43% | 98.43% | 98.43% | 98.43% |
+
+
